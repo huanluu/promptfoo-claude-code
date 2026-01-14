@@ -1,0 +1,101 @@
+# Promptfoo configuration for testing Claude Code with different CLAUDE.md variants
+#
+# Usage:
+#   cd ~/promptfoo-claude-code
+#   promptfoo eval
+#   promptfoo view
+#
+# For A/B testing CLAUDE.md variants:
+#   1. Create variants in the claude-md-variants/ directory
+#   2. Run: ./run-variant-test.sh
+
+description: Claude Code CLAUDE.md Tuning Tests
+
+# Default provider using Claude Code CLI
+providers:
+  - id: file://claude-code-provider.js
+    label: claude-code-default
+    config:
+      workingDir: /Volumes/Office/Office2/src
+      model: sonnet
+      timeout: 180000
+      skipPermissions: true
+      # Limit tools for faster, more predictable testing
+      # allowedTools: "Read,Glob,Grep"
+
+# Test prompts - these simulate real user requests
+prompts:
+  - "What is the build command for documentmru?"
+  - "How do I build for iOS device?"
+  - "What are the key directories in this codebase?"
+  - "Explain the platform-specific code conventions"
+  - "What is FeatureGate used for?"
+
+# Test cases with expected behaviors
+tests:
+  # Test: Build command knowledge
+  - vars:
+      prompt: "What is the mdk command to build documentmru_aggregatedmru for iOS device in ship configuration?"
+    assert:
+      - type: contains
+        value: "mdk build"
+      - type: contains
+        value: "documentmru_aggregatedmru"
+      - type: icontains
+        value: "device"
+      - type: icontains
+        value: "ship"
+
+  # Test: Understanding platform macros
+  - vars:
+      prompt: "What preprocessor macro should I use to check if the code is running on iOS?"
+    assert:
+      - type: contains
+        value: "MS_TARGET_IOS"
+
+  # Test: Error handling patterns
+  - vars:
+      prompt: "What is the standard way to handle HRESULT errors in this codebase? Just give me the macro names."
+    assert:
+      - type: contains-any
+        value:
+          - "IfFailRet"
+          - "SetHrRet"
+
+  # Test: Feature gates
+  - vars:
+      prompt: "What's the difference between ChangeGate and FeatureGate?"
+    assert:
+      - type: icontains
+        value: "bug"
+      - type: icontains
+        value: "feature"
+
+  # Test: Git workflow knowledge
+  - vars:
+      prompt: "What branch naming convention should I use for my personal feature branch?"
+    assert:
+      - type: contains
+        value: "user/"
+
+  # Test: Build target discovery
+  - vars:
+      prompt: "How do I find the mdk build target name for a liblet in the mso/ directory?"
+    assert:
+      - type: icontains
+        value: "LIBLETNAME"
+      - type: icontains
+        value: "sources.inc"
+
+# Output settings
+outputPath: ./output/results.json
+
+# Comparison settings for A/B testing
+defaultTest:
+  options:
+    # Transform to normalize whitespace for comparison
+    transform: output.trim().replace(/\s+/g, ' ')
+
+# Scoring rubric (optional - for human evaluation)
+# redteam:
+#   purpose: "Evaluate CLAUDE.md effectiveness for developer productivity"
